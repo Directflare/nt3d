@@ -9,3 +9,4 @@ go.work.sum
 /nt3d-screenshot-*.png
 /nt3d-turntable-*.gif
 **/Signing.local.xcconfig
+/.direnv
