@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"nimbleterminal.dev/nt3d/math"
+	nt3dmath "nimbleterminal.dev/nt3d/math"
 )
 
 // cube returns n seeded positions in [-5,5]³.

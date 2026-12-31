@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"testing/fstest"
 
-	"nimbleterminal.dev/nt3d/math"
-	"nimbleterminal.dev/nt3d/tiles3d"
+	nt3dmath "nimbleterminal.dev/nt3d/math"
+	nt3dtiles3d "nimbleterminal.dev/nt3d/tiles3d"
 )
 
 // A tileset is fetched, parsed, and walked: each tile's transform multiplies
@@ -48,7 +48,7 @@ func ExampleParseTileset() {
 			walk(child, toECEF, refine)
 		}
 	}
-	walk(tileset.Root, nt3dmath.IdentityD(), nt3dtiles3d.RefineReplace)
+	walk(tileset.Root, nt3dmath.Identityd(), nt3dtiles3d.RefineReplace)
 	// Output:
 	// credit: [© Example Survey]
 	// city/low.glb: error 50 m, REPLACE, centered at 1364789 -4619825 4166319

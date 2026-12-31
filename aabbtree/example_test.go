@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Neomantra Corp.
 
-package nt3daabbtree_test
+package aabbtree_test
 
 import (
 	"fmt"
 
-	"nimbleterminal.dev/nt3d/aabbtree"
-	"nimbleterminal.dev/nt3d/math"
+	nt3daabbtree "nimbleterminal.dev/nt3d/aabbtree"
+	nt3dmath "nimbleterminal.dev/nt3d/math"
 )
 
 type object struct {

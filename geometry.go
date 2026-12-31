@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"image/color"
 
-	"nimbleterminal.dev/nt3d/clod"
-	"nimbleterminal.dev/nt3d/math"
-	"nimbleterminal.dev/nt3d/sh"
+	nt3dclod "nimbleterminal.dev/nt3d/clod"
+	nt3dmath "nimbleterminal.dev/nt3d/math"
+	nt3dsh "nimbleterminal.dev/nt3d/sh"
 )
 
 // Point is a rendered point, sprite, or 3D Gaussian splat in local coordinates.

@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Neomantra Corp.
 
-package nt3daabbtree
+package aabbtree
 
 import (
 	"math"
 	"slices"
 	"testing"
 
-	"nimbleterminal.dev/nt3d/math"
+	nt3dmath "nimbleterminal.dev/nt3d/math"
 )
 
 // FuzzTreeOperations drives a tree through a byte-coded sequence of inserts,

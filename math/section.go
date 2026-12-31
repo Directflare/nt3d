@@ -11,9 +11,9 @@ import "math"
 // space too. A plane that misses the box, or only touches it, gives none,
 // and one that cuts it gives three to six, wound counterclockwise as seen
 // from the side the normal points to. dst may be nil.
-func BoxSection(lower, upper Vec3, m Mat4, normal Vec3, offset float32, dst []Vec3) []Vec3 {
-	var corners [8]Vec3
-	var side [8]float32
+func BoxSection[F Float](lower, upper vec3[F], m mat4[F], normal vec3[F], offset F, dst []vec3[F]) []vec3[F] {
+	var corners [8]vec3[F]
+	var side [8]F
 	for i := range corners {
 		p := lower
 		if i&1 != 0 {
@@ -34,7 +34,7 @@ func BoxSection(lower, upper Vec3, m Mat4, normal Vec3, offset float32, dst []Ve
 	// A corner on the plane counts as beyond it, so that no edge is cut
 	// twice at one corner.
 	first := len(dst)
-	var center Vec3
+	var center vec3[F]
 	for i := range 8 {
 		for axis := range 3 {
 			j := i | 1<<axis
@@ -50,11 +50,11 @@ func BoxSection(lower, upper Vec3, m Mat4, normal Vec3, offset float32, dst []Ve
 	if len(out) < 3 {
 		return dst[:first]
 	}
-	center = center.Scale(1 / float32(len(out)))
+	center = center.Scale(F(1.0 / float32(len(out))))
 	// Around the polygon, by angle about its middle in the plane.
 	u := out[0].Sub(center).Normalize()
 	w := normal.Cross(u).Normalize()
-	if u == (Vec3{}) || w == (Vec3{}) {
+	if u == (vec3[F]{}) || w == (vec3[F]{}) {
 		return dst[:first]
 	}
 	var angle [6]float64

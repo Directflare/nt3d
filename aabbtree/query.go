@@ -1,11 +1,11 @@
 // Copyright (c) 2026 Neomantra Corp.
 
-package nt3daabbtree
+package aabbtree
 
 import (
 	"math"
 
-	"nimbleterminal.dev/nt3d/math"
+	nt3dmath "nimbleterminal.dev/nt3d/math"
 )
 
 // QueryOverlap calls fn for every leaf whose bounds overlap bounds, touching

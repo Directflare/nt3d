@@ -5,7 +5,7 @@ package nt3dmath
 // AABB is an axis-aligned bounding box with minimum and maximum corners.
 // The zero value is empty until Include is called.
 type AABB struct {
-	Min, Max Vec3
+	Min, Max vec3[f32]
 	valid    bool
 }
 
@@ -16,8 +16,8 @@ func (b AABB) IsValid() bool {
 
 // Include expands b to contain p. A non-finite p is ignored: min and max
 // would carry its NaN to every later bound.
-func (b *AABB) Include(p Vec3) {
-	if !IsFinite(float64(p.X)) || !IsFinite(float64(p.Y)) || !IsFinite(float64(p.Z)) {
+func (b *AABB) Include(p vec3[f32]) {
+	if !IsFinite(f64(p.X)) || !IsFinite(f64(p.Y)) || !IsFinite(f64(p.Z)) {
 		return
 	}
 	if !b.valid {
@@ -26,21 +26,21 @@ func (b *AABB) Include(p Vec3) {
 		b.valid = true
 		return
 	}
-	b.Min = Vec3{min(b.Min.X, p.X), min(b.Min.Y, p.Y), min(b.Min.Z, p.Z)}
-	b.Max = Vec3{max(b.Max.X, p.X), max(b.Max.Y, p.Y), max(b.Max.Z, p.Z)}
+	b.Min = vec3[f32]{min(b.Min.X, p.X), min(b.Min.Y, p.Y), min(b.Min.Z, p.Z)}
+	b.Max = vec3[f32]{max(b.Max.X, p.X), max(b.Max.Y, p.Y), max(b.Max.Z, p.Z)}
 }
 
 // Normalization returns a matrix that centers b at the origin and scales its
 // longest extent to two units, along with the original center and scale factor.
 // Extents below 0.001 use 0.001. An invalid box returns identity, zero, and one.
-func (b AABB) Normalization() (Mat4, Vec3, float32) {
+func (b AABB) Normalization() (mat4[f32], vec3[f32], f32) {
 	m := Identity()
 	if !b.valid {
-		return m, Vec3{}, 1
+		return m, vec3[f32]{}, 1
 	}
 	center := b.Min.Add(b.Max).Scale(.5)
 	d := b.Max.Sub(b.Min)
-	s := float32(2) / max(d.X, d.Y, d.Z, .001)
+	s := f32(2) / max(d.X, d.Y, d.Z, .001)
 	m[0] = s
 	m[5] = s
 	m[10] = s

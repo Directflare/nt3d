@@ -30,9 +30,9 @@ import (
 	"slices"
 	"strings"
 
-	"nimbleterminal.dev/nt3d/geo"
+	nt3dgeo "nimbleterminal.dev/nt3d/geo"
 	nt3dtext "nimbleterminal.dev/nt3d/internal/text"
-	"nimbleterminal.dev/nt3d/math"
+	nt3dmath "nimbleterminal.dev/nt3d/math"
 	nt3dmetadata "nimbleterminal.dev/nt3d/tiles3d/metadata"
 )
 
@@ -313,7 +313,7 @@ func (r *rawTile) tile(o *Options, depth int, count *int, groups int) (*Tile, er
 	if *count++; *count > maxTiles(o) {
 		return nil, fmt.Errorf("%w: more than %d tiles", ErrTooLarge, maxTiles(o))
 	}
-	t := &Tile{Transform: nt3dmath.IdentityD()}
+	t := &Tile{Transform: nt3dmath.Identityd()}
 	if r.Transform != nil {
 		if len(r.Transform) != 16 {
 			return nil, fmt.Errorf("nt3dtiles3d: tile transform has %d numbers, want 16", len(r.Transform))

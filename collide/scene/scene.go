@@ -19,7 +19,7 @@ import (
 // out; points and lines are not triangles and are ignored.
 func Triangles(dst []nt3dcollide.Triangle, g nt3d.Geometry, world nt3dmath.Mat4d) []nt3dcollide.Triangle {
 	if world == (nt3dmath.Mat4d{}) {
-		world = nt3dmath.IdentityD()
+		world = nt3dmath.Identityd()
 	}
 	for i := 0; i+2 < len(g.Indices); i += 3 {
 		i0, i1, i2 := int(g.Indices[i]), int(g.Indices[i+1]), int(g.Indices[i+2])
@@ -27,9 +27,9 @@ func Triangles(dst []nt3dcollide.Triangle, g nt3d.Geometry, world nt3dmath.Mat4d
 			continue
 		}
 		dst = append(dst, nt3dcollide.Triangle{
-			A: transformPoint(world, g.Vertices[i0].Position.D()),
-			B: transformPoint(world, g.Vertices[i1].Position.D()),
-			C: transformPoint(world, g.Vertices[i2].Position.D()),
+			A: transformPoint(world, g.Vertices[i0].Position),
+			B: transformPoint(world, g.Vertices[i1].Position),
+			C: transformPoint(world, g.Vertices[i2].Position),
 		})
 	}
 	return dst

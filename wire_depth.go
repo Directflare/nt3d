@@ -5,7 +5,7 @@ package nt3d
 import (
 	"math"
 
-	"nimbleterminal.dev/nt3d/math"
+	nt3dmath "nimbleterminal.dev/nt3d/math"
 )
 
 // Wireframe depth is sampled at 2×4 points per cell, which are about square.

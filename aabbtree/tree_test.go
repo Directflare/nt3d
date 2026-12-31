@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Neomantra Corp.
 
-package nt3daabbtree
+package aabbtree
 
 import (
 	"math"
@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"nimbleterminal.dev/nt3d/math"
+	nt3dmath "nimbleterminal.dev/nt3d/math"
 )
 
 // boxes returns n seeded boxes in [-50,50]³ with extents in [0.1, 4].

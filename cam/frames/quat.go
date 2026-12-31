@@ -21,7 +21,7 @@ import (
 type Quat = nt3dmath.Quatd
 
 // Identity returns the identity unit quaternion (0, 0, 0, 1).
-func Identity() Quat { return nt3dmath.QuatdIdentity() }
+func Identity() Quat { return nt3dmath.QuatIdentity[float64]() }
 
 // AxisAngle returns the unit quaternion rotating around axis by radians (right-handed).
 func AxisAngle(axis nt3dcurve.Vec3, radians float64) Quat {
@@ -31,7 +31,7 @@ func AxisAngle(axis nt3dcurve.Vec3, radians float64) Quat {
 // FromBasis constructs a unit camera-to-world quaternion from orthonormal world
 // axes where camera-local +X = right, +Y = up, and -Z = forward.
 func FromBasis(right, up, forward nt3dcurve.Vec3) Quat {
-	return nt3dmath.QuatdFromBasis(right, up, forward)
+	return nt3dmath.QuatFromBasis(right, up, forward)
 }
 
 // LookRotation constructs a unit camera-to-world quaternion aiming local -Z along

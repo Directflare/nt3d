@@ -24,7 +24,7 @@ func cuboid(t *testing.T) nt3d.Geometry {
 // A geometry becomes a mesh of its triangles, placed by the world matrix: a
 // ray from above meets the lifted box's top face.
 func TestNewMeshPlacesGeometryInTheWorld(t *testing.T) {
-	world := nt3dmath.TRSd(nt3dmath.Vec3d{Z: 1}, nt3dmath.QuatdIdentity(), nt3dmath.Vec3d{X: 1, Y: 1, Z: 1})
+	world := nt3dmath.TRS(nt3dmath.Vec3d{Z: 1}, nt3dmath.QuatIdentity[float64](), nt3dmath.Vec3d{X: 1, Y: 1, Z: 1})
 	m := NewMesh(cuboid(t), world)
 	if m.TriangleCount() != 12 {
 		t.Fatalf("triangles = %d, want 12", m.TriangleCount())
@@ -52,7 +52,7 @@ func TestZeroWorldMatrixMeansIdentity(t *testing.T) {
 // Several geometries make one mesh, each placed by its own matrix.
 func TestNewMeshFromGeometriesCombines(t *testing.T) {
 	box := cuboid(t)
-	east := nt3dmath.TRSd(nt3dmath.Vec3d{X: 10}, nt3dmath.QuatdIdentity(), nt3dmath.Vec3d{X: 1, Y: 1, Z: 1})
+	east := nt3dmath.TRS(nt3dmath.Vec3d{X: 10}, nt3dmath.QuatIdentity[float64](), nt3dmath.Vec3d{X: 1, Y: 1, Z: 1})
 	m := NewMeshFromGeometries([]nt3d.Geometry{box, box}, []nt3dmath.Mat4d{{}, east})
 	if m.TriangleCount() != 24 {
 		t.Fatalf("triangles = %d, want 24", m.TriangleCount())

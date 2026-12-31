@@ -111,7 +111,7 @@ func TestVolumeFacingPlaneIsSquareUnderAnUnevenScale(t *testing.T) {
 	v := testPhantom(t, VolumeUint8, [3]int{40, 40, 40}, nt3dmath.Vec3{X: 1, Y: 1, Z: 1})
 	facing := VolumeClip{Facing: true}
 	s, id, _ := volumeFrame(t, v, VolumeStyle{Sections: []VolumeSection{{Plane: facing}}}, downZ(), 64, 64)
-	check(t, s.SetTransform(id, nt3dmath.RotationX(.4).Mul(nt3dmath.Scaling(nt3dmath.Vec3{X: 1, Y: 1, Z: 3}))))
+	check(t, s.SetTransform(id, nt3dmath.RotationX[f32](.4).Mul(nt3dmath.Scaling(nt3dmath.Vec3{X: 1, Y: 1, Z: 3}))))
 	f, err := s.StillFrame(Camera{Elevation: 35, Azimuth: 30}.Fit(s.Bounds(), 1), 64, 64)
 	check(t, err)
 	depths := func(f Frame) (lo, hi float32) {

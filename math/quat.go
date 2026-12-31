@@ -4,90 +4,204 @@ package nt3dmath
 
 import "math"
 
-// Quat is a rotation as a unit quaternion (X, Y, Z, W) in float32, the order
-// glTF and animation tracks store. Quatd is its float64 counterpart.
-type Quat struct {
-	X, Y, Z, W float32
+// quat is a rotation as a unit quaternion (X, Y, Z, W) in f32, the order
+// glTF and animation tracks store. Quatd is its f64 counterpart.
+type quat[F Float] struct {
+	X, Y, Z, W F
 }
 
 // QuatIdentity is no rotation: (0, 0, 0, 1).
-func QuatIdentity() Quat { return Quat{W: 1} }
+func QuatIdentity[F Float]() quat[F] { return quat[F]{W: F(1.0)} }
 
-// D returns q in float64.
-func (q Quat) D() Quatd { return Quatd{float64(q.X), float64(q.Y), float64(q.Z), float64(q.W)} }
+// D returns q in f64.
+func (q quat[f32]) f64_Quat() quat[f64] {
+	return quat[f64]{f64(q.X), f64(q.Y), f64(q.Z), f64(q.W)}
+}
 
-// Quat returns q rounded to float32.
-func (q Quatd) Quat() Quat { return Quat{float32(q.X), float32(q.Y), float32(q.Z), float32(q.W)} }
+// quat returns q rounded to f32.
+func (q quat[f64]) f32_Quat() quat[f32] {
+	return quat[f32]{f32(q.X), f32(q.Y), f32(q.Z), f32(q.W)}
+}
 
 // Dot returns the 4D inner product a · b.
-func (a Quat) Dot(b Quat) float32 { return a.X*b.X + a.Y*b.Y + a.Z*b.Z + a.W*b.W }
+func (a quat[F]) Dot(b quat[F]) F { return a.X*b.X + a.Y*b.Y + a.Z*b.Z + a.W*b.W }
 
-// Normalize returns q scaled to unit length, or the identity if q is zero.
-func (q Quat) Normalize() Quat {
-	l := float32(math.Sqrt(float64(q.Dot(q))))
-	if l == 0 {
-		return QuatIdentity()
-	}
-	return Quat{q.X / l, q.Y / l, q.Z / l, q.W / l}
+// IsFinite reports whether all components of q are finite numbers.
+func (q quat[F]) IsFinite() bool {
+	x, y, z, w := f64(q.X), f64(q.Y), f64(q.Z), f64(q.W)
+
+	return !math.IsNaN(x) && !math.IsInf(x, 0) &&
+		!math.IsNaN(y) && !math.IsInf(y, 0) &&
+		!math.IsNaN(z) && !math.IsInf(z, 0) &&
+		!math.IsNaN(w) && !math.IsInf(w, 0)
 }
 
-// Slerp interpolates along the shorter arc from a (t=0) to b (t=1), and
-// returns a unit quaternion. Rotations nearly alike are mixed linearly, which
-// is the same to within rounding and avoids dividing by a vanishing sine.
-func (a Quat) Slerp(b Quat, t float32) Quat {
-	a, b = a.Normalize(), b.Normalize()
+// NormSq returns x^2 + y^2 + z^2 + w^2.
+func (q quat[F]) NormSq() F {
+	return q.X*q.X + q.Y*q.Y + q.Z*q.Z + q.W*q.W
+}
+
+// Norm returns sqrt(NormSq).
+func (q quat[F]) Norm() f64 {
+	return math.Sqrt(f64(q.NormSq()))
+}
+
+// Normalize returns q scaled to unit length, or Identity if q is zero.
+func (q quat[F]) Normalize() quat[F] {
+	n := q.Norm()
+	if n == 0 || math.IsNaN(n) || math.IsInf(n, 0) {
+		return QuatIdentity[F]()
+	}
+	inv := F(1.0 / n)
+	return quat[F]{q.X * inv, q.Y * inv, q.Z * inv, q.W * inv}
+}
+
+// Neg returns -q (which represents the same 3D rotation on SO(3)).
+func (q quat[F]) Neg() quat[F] { return quat[F]{-q.X, -q.Y, -q.Z, -q.W} }
+
+// Conj returns the quaternion conjugate (-x, -y, -z, w). For unit quaternions, Conj == Inv.
+func (q quat[F]) Conj() quat[F] { return quat[F]{-q.X, -q.Y, -q.Z, q.W} }
+
+// Mul returns the Hamilton product a ⊗ b. Rotating by a.Mul(b) applies b first, then a.
+func (a quat[F]) Mul(b quat[F]) quat[F] {
+	return quat[F]{
+		X: a.W*b.X + a.X*b.W + a.Y*b.Z - a.Z*b.Y,
+		Y: a.W*b.Y - a.X*b.Z + a.Y*b.W + a.Z*b.X,
+		Z: a.W*b.Z + a.X*b.Y - a.Y*b.X + a.Z*b.W,
+		W: a.W*b.W - a.X*b.X - a.Y*b.Y - a.Z*b.Z,
+	}
+}
+
+// QuatdAxisAngle returns the unit quaternion rotating around axis by radians (right-handed).
+func QuatdAxisAngle[F Float](axis vec3[F], radians f64) quat[F] {
+	u := axis.Normalize()
+	if u.LenSq() == 0 {
+		return QuatIdentity[F]()
+	}
+	half := 0.5 * radians
+	s, c := F(math.Sin(half)), F(math.Cos(half))
+	return quat[F]{X: F(u.X * s), Y: F(u.Y * s), Z: F(u.Z * s), W: F(c)}.Normalize()
+}
+
+// Rotate rotates v by unit quaternion q.
+func (q quat[F]) Rotate(v vec3[F]) vec3[F] {
+	qv := vec3[F]{X: q.X, Y: q.Y, Z: q.Z}
+	t := qv.Cross(v).Scale(2)
+	return v.Add(t.Scale(q.W)).Add(qv.Cross(t))
+}
+
+// Basis returns the world-space right (+X), up (+Y), and forward (-Z) unit axes of q.
+func (q quat[F]) Basis() (right, up, forward vec3[F]) {
+	u := q.Normalize()
+	right = u.Rotate(vec3[F]{X: 1})
+	up = u.Rotate(vec3[F]{Y: 1})
+	forward = u.Rotate(vec3[F]{Z: -1})
+	return
+}
+
+// QuatdFromBasis constructs a unit camera-to-world quaternion from orthonormal world
+// axes where camera-local +X = right, +Y = up, and -Z = forward.
+func QuatFromBasis[F Float](right, up, forward vec3[F]) quat[F] {
+	back := forward.Scale(-1)
+	m00, m10, m20 := right.X, right.Y, right.Z
+	m01, m11, m21 := up.X, up.Y, up.Z
+	m02, m12, m22 := back.X, back.Y, back.Z
+
+	tr := m00 + m11 + m22
+	var q quat[F]
+	if tr > 0 {
+		s := F(math.Sqrt(f64(tr)+1.0) * 2)
+		q = quat[F]{
+			X: (m21 - m12) / s,
+			Y: (m02 - m20) / s,
+			Z: (m10 - m01) / s,
+			W: 0.25 * s,
+		}
+	} else if m00 > m11 && m00 > m22 {
+		s := F(math.Sqrt(1.0+f64(m00-m11-m22)) * 2)
+		q = quat[F]{
+			X: 0.25 * s,
+			Y: (m01 + m10) / s,
+			Z: (m02 + m20) / s,
+			W: (m21 - m12) / s,
+		}
+	} else if m11 > m22 {
+		s := F(math.Sqrt(1.0+f64(m11-m00-m22)) * 2)
+		q = quat[F]{
+			X: (m01 + m10) / s,
+			Y: 0.25 * s,
+			Z: (m12 + m21) / s,
+			W: (m02 - m20) / s,
+		}
+	} else {
+		s := F(math.Sqrt(1.0+f64(m22-m00-m11)) * 2)
+		q = quat[F]{
+			X: (m02 + m20) / s,
+			Y: (m12 + m21) / s,
+			Z: 0.25 * s,
+			W: (m10 - m01) / s,
+		}
+	}
+	return q.Normalize()
+}
+
+// QuatdLookRotation constructs a unit camera-to-world quaternion aiming local -Z along
+// forward with camera +Y aligned toward worldUp. Collinear forward and worldUp
+// select a deterministic orthogonal up axis without NaN.
+func QuatdLookRotation[F Float](forward, worldUp vec3[F]) quat[F] {
+	f := forward.Normalize()
+	if f.LenSq() == 0 {
+		f = vec3[F]{Y: 1}
+	}
+	uRef := worldUp.Normalize()
+	if uRef.LenSq() == 0 {
+		uRef = vec3[F]{Z: 1}
+	}
+	right := f.Cross(uRef)
+	if right.LenSq() < 1e-16 {
+		alt := vec3[F]{Y: 1}
+		if math.Abs(f64(f.Y)) > 0.9 {
+			alt = vec3[F]{X: 1}
+		}
+		right = f.Cross(alt)
+	}
+	right = right.Normalize()
+	up := right.Cross(f).Normalize()
+	return QuatFromBasis[F](right, up, f)
+}
+
+// Slerp performs shortest-arc spherical linear interpolation between unit
+// quaternions a (u=0) and b (u=1).
+func (a quat[F]) Slerp(b quat[F], u f64) quat[F] {
+	a = a.Normalize()
+	b = b.Normalize()
 	d := a.Dot(b)
 	if d < 0 {
-		b = Quat{-b.X, -b.Y, -b.Z, -b.W}
+		b = b.Neg()
 		d = -d
 	}
-	x, y := 1-t, t
-	if d < .9995 {
-		theta := math.Acos(float64(d))
-		den := math.Sin(theta)
-		x = float32(math.Sin(float64(1-t)*theta) / den)
-		y = float32(math.Sin(float64(t)*theta) / den)
+	if u <= 0 {
+		return a
 	}
-	return Quat{x*a.X + y*b.X, x*a.Y + y*b.Y, x*a.Z + y*b.Z, x*a.W + y*b.W}.Normalize()
-}
-
-// TRS composes a transform from a translation, a rotation, and a scale,
-// applied to a point in the order scale, rotation, translation. The rotation
-// is normalized first.
-func TRS(t Vec3, q Quat, s Vec3) Mat4 {
-	q = q.Normalize()
-	x, y, z, w := q.X, q.Y, q.Z, q.W
-	return Mat4{(1 - 2*(y*y+z*z)) * s.X, 2 * (x*y + z*w) * s.X, 2 * (x*z - y*w) * s.X, 0, 2 * (x*y - z*w) * s.Y, (1 - 2*(x*x+z*z)) * s.Y, 2 * (y*z + x*w) * s.Y, 0, 2 * (x*z + y*w) * s.Z, 2 * (y*z - x*w) * s.Z, (1 - 2*(x*x+y*y)) * s.Z, 0, t.X, t.Y, t.Z, 1}
-}
-
-// Rotation returns the rotation of m's linear part, whatever positive scale
-// its axes carry.
-func (m Mat4) Rotation() Quat {
-	for k := range 3 {
-		l := float32(math.Sqrt(float64(m[k*4]*m[k*4] + m[k*4+1]*m[k*4+1] + m[k*4+2]*m[k*4+2])))
-		for j := range 3 {
-			m[k*4+j] /= l
-		}
+	if u >= 1 {
+		return b
 	}
-	var q [4]float32
-	tr := m[0] + m[5] + m[10]
-	if tr > 0 {
-		s := float32(math.Sqrt(float64(tr+1))) * 2
-		q = [4]float32{(m[6] - m[9]) / s, (m[8] - m[2]) / s, (m[1] - m[4]) / s, s / 4}
-	} else {
-		i := 0
-		if m[5] > m[0] {
-			i = 1
-		}
-		if m[10] > m[i*5] {
-			i = 2
-		}
-		j, k := (i+1)%3, (i+2)%3
-		s := float32(math.Sqrt(float64(1+m[i*5]-m[j*5]-m[k*5]))) * 2
-		q[i] = s / 4
-		q[j] = (m[j*4+i] + m[i*4+j]) / s
-		q[k] = (m[k*4+i] + m[i*4+k]) / s
-		q[3] = (m[j*4+k] - m[k*4+j]) / s
+	if d > 1-1e-9 {
+		return quat[F]{
+			X: a.X + F(u)*(b.X-a.X),
+			Y: a.Y + F(u)*(b.Y-a.Y),
+			Z: a.Z + F(u)*(b.Z-a.Z),
+			W: a.W + F(u)*(b.W-a.W),
+		}.Normalize()
 	}
-	return Quat{q[0], q[1], q[2], q[3]}.Normalize()
+	theta := math.Acos(math.Min(1, f64(d)))
+	sinTheta := math.Sin(theta)
+	wa := math.Sin((1-u)*theta) / sinTheta
+	wb := math.Sin(u*theta) / sinTheta
+	return quat[F]{
+		X: F(wa)*a.X + F(wb)*b.X,
+		Y: F(wa)*a.Y + F(wb)*b.Y,
+		Z: F(wa)*a.Z + F(wb)*b.Z,
+		W: F(wa)*a.W + F(wb)*b.W,
+	}.Normalize()
 }

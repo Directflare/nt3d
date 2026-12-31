@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Neomantra Corp.
 
-package nt3daabbtree
+package aabbtree
 
 import (
-	"nimbleterminal.dev/nt3d/math"
+	nt3dmath "nimbleterminal.dev/nt3d/math"
 )
 
 // ID names a leaf from Insert until Remove. Removed IDs may be reused by

@@ -11,7 +11,7 @@ package nt3dmath
 //
 // This is the culling test of every nt3d renderer, and the clustering shader
 // repeats it expression for expression, so what one keeps the others draw.
-func (m *Mat4) Outside(lower, upper Vec3, padX, padY float32) bool {
+func (m *mat4[F]) Outside(lower, upper vec3[F], padX, padY F) bool {
 	common := 0x3f
 	for i := range 8 {
 		p := lower

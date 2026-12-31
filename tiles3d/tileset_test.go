@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"nimbleterminal.dev/nt3d/geo"
-	"nimbleterminal.dev/nt3d/math"
+	nt3dgeo "nimbleterminal.dev/nt3d/geo"
+	nt3dmath "nimbleterminal.dev/nt3d/math"
 )
 
 const explicitTileset = `{
@@ -65,7 +65,7 @@ func TestParseTilesetReadsTheWholeDocument(t *testing.T) {
 		t.Fatalf("root contents %+v", c)
 	}
 	a, b := root.Children[0], root.Children[1]
-	if a.Refine != RefineInherit || a.Transform != nt3dmath.IdentityD() || a.Bounds.Kind != VolumeRegion || len(a.Contents) != 2 || a.Contents[1].URI != "b.b3dm" || a.Contents[0].Group != -1 {
+	if a.Refine != RefineInherit || a.Transform != nt3dmath.Identityd() || a.Bounds.Kind != VolumeRegion || len(a.Contents) != 2 || a.Contents[1].URI != "b.b3dm" || a.Contents[0].Group != -1 {
 		t.Fatalf("first child %+v", a)
 	}
 	if math.Abs(a.Bounds.Region.North-0.7165*180/math.Pi) > 1e-12 || a.Bounds.Region.MaxHeight != 120 {
@@ -145,7 +145,7 @@ func TestParseTilesetTakesANullSchemaForNone(t *testing.T) {
 // tile's transform, a region is already on the Earth and ignores it, and a
 // sphere becomes the cube around it, scaled as the transform scales.
 func TestVolumeWorld(t *testing.T) {
-	move := nt3dmath.TRSd(nt3dmath.Vec3d{X: 1000, Y: 2000, Z: 3000}, nt3dmath.Quatd{W: 1}, nt3dmath.Vec3d{X: 2, Y: 2, Z: 2})
+	move := nt3dmath.TRS(nt3dmath.Vec3d{X: 1000, Y: 2000, Z: 3000}, nt3dmath.Quatd{W: 1}, nt3dmath.Vec3d{X: 2, Y: 2, Z: 2})
 	box, err := Volume{Kind: VolumeBox, Box: nt3dmath.OBBd{Center: nt3dmath.Vec3d{X: 1}, Axes: [3]nt3dmath.Vec3d{{X: 5}, {Y: 4}, {Z: 3}}}}.World(move)
 	if err != nil || box.Center != (nt3dmath.Vec3d{X: 1002, Y: 2000, Z: 3000}) || box.Axes[1].Y != 8 {
 		t.Fatalf("box %+v, %v", box, err)
@@ -192,8 +192,8 @@ func TestTilesetCenter(t *testing.T) {
 func TestASkewedSpheresBoxHoldsItsSurface(t *testing.T) {
 	// A turn of an eighth, then a stretch of 2, 1 and 1.58 along x, y, z:
 	// all three columns come out 1.58 long, and the sphere reaches x = 2.
-	skew := nt3dmath.TRSd(nt3dmath.Vec3d{}, nt3dmath.Quatd{W: 1}, nt3dmath.Vec3d{X: 2, Y: 1, Z: math.Sqrt(2.5)}).
-		Mul(nt3dmath.TRSd(nt3dmath.Vec3d{}, nt3dmath.QuatdAxisAngle(nt3dmath.Vec3d{Z: 1}, math.Pi/4), nt3dmath.Vec3d{X: 1, Y: 1, Z: 1}))
+	skew := nt3dmath.TRS(nt3dmath.Vec3d{}, nt3dmath.Quatd{W: 1}, nt3dmath.Vec3d{X: 2, Y: 1, Z: math.Sqrt(2.5)}).
+		Mul(nt3dmath.TRS(nt3dmath.Vec3d{}, nt3dmath.QuatdAxisAngle(nt3dmath.Vec3d{Z: 1}, math.Pi/4), nt3dmath.Vec3d{X: 1, Y: 1, Z: 1}))
 	box, err := Volume{Kind: VolumeSphere, Radius: 1}.World(skew)
 	if err != nil {
 		t.Fatal(err)

@@ -5,7 +5,7 @@ package nt3dgeo
 import (
 	"errors"
 
-	"nimbleterminal.dev/nt3d/math"
+	nt3dmath "nimbleterminal.dev/nt3d/math"
 )
 
 // ENU is a local frame on the Earth: meters east (X), north (Y), and up (Z)

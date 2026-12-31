@@ -8,7 +8,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"nimbleterminal.dev/nt3d/math"
+	nt3dmath "nimbleterminal.dev/nt3d/math"
 )
 
 // FuzzParseTileset holds that no bytes make ParseTileset panic, and that a
@@ -46,7 +46,7 @@ func FuzzParseTileset(f *testing.F) {
 				walk(child, toECEF)
 			}
 		}
-		walk(ts.Root, nt3dmath.IdentityD())
+		walk(ts.Root, nt3dmath.Identityd())
 	})
 }
 

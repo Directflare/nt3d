@@ -25,34 +25,26 @@ var benchSink any
 // benchRand returns the fixed random source every benchmark draws from.
 func benchRand() *rand.Rand { return rand.New(rand.NewPCG(1, 2)) }
 
-func benchFloat(r *rand.Rand, lo, hi float64) float32 {
-	return float32(lo + r.Float64()*(hi-lo))
+func benchFloat[F Float](r *rand.Rand, lo, hi F) F {
+	return lo + F(r.Float64())*(hi-lo)
 }
 
-func benchVec3(r *rand.Rand, lo, hi float64) Vec3 {
-	return Vec3{benchFloat(r, lo, hi), benchFloat(r, lo, hi), benchFloat(r, lo, hi)}
+func benchVec3[F Float](r *rand.Rand, lo, hi F) vec3[F] {
+	return vec3[F]{benchFloat[F](r, lo, hi), benchFloat[F](r, lo, hi), benchFloat[F](r, lo, hi)}
 }
 
-func benchQuat(r *rand.Rand) Quat {
-	return Quat{benchFloat(r, -1, 1), benchFloat(r, -1, 1), benchFloat(r, -1, 1), benchFloat(r, -1, 1)}.Normalize()
+func benchQuat[F Float](r *rand.Rand) quat[F] {
+	return quat[F]{benchFloat[F](r, -1, 1), benchFloat[F](r, -1, 1), benchFloat[F](r, -1, 1), benchFloat[F](r, -1, 1)}.Normalize()
 }
 
 // benchTransforms returns n affine transforms with a rotation, a positive
 // scale and a translation each.
-func benchTransforms(r *rand.Rand, n int) []Mat4 {
-	ms := make([]Mat4, n)
+func benchTransforms[F Float](r *rand.Rand, n int) []mat4[F] {
+	ms := make([]mat4[F], n)
 	for i := range ms {
-		ms[i] = TRS(benchVec3(r, -100, 100), benchQuat(r), benchVec3(r, .5, 2))
+		ms[i] = TRS(benchVec3[F](r, -100, 100), benchQuat[F](r), benchVec3[F](r, .5, 2))
 	}
 	return ms
-}
-
-func benchTransformsD(ms []Mat4) []Mat4d {
-	out := make([]Mat4d, len(ms))
-	for i, m := range ms {
-		out[i] = m.D()
-	}
-	return out
 }
 
 // reportBatch reports how many items each op covered.
@@ -62,9 +54,9 @@ func reportBatch(b *testing.B, n int) {
 
 // BenchmarkMat4Mul measures multiplying 4,096 pairs of 4×4 transforms.
 func BenchmarkMat4Mul(b *testing.B) {
-	ms := benchTransforms(benchRand(), benchBatch+1)
+	ms := benchTransforms[f32](benchRand(), benchBatch+1)
 	b.Run("f32", func(b *testing.B) {
-		out := make([]Mat4, benchBatch)
+		out := make([]mat4[f32], benchBatch)
 		b.ReportAllocs()
 		for b.Loop() {
 			for i := range out {
@@ -75,8 +67,8 @@ func BenchmarkMat4Mul(b *testing.B) {
 		benchSink = out
 	})
 	b.Run("f64", func(b *testing.B) {
-		md := benchTransformsD(ms)
-		out := make([]Mat4d, benchBatch)
+		md := benchTransforms[f64](ms)
+		out := make([]mat4[f64], benchBatch)
 		b.ReportAllocs()
 		for b.Loop() {
 			for i := range out {
@@ -93,12 +85,12 @@ func BenchmarkMat4Mul(b *testing.B) {
 func BenchmarkMat4Inverse(b *testing.B) {
 	r := benchRand()
 	proj := benchPerspective(60, 16.0/9, .1, 1000)
-	ms := benchTransforms(r, benchBatch)
+	ms := benchTransforms[f32](r, benchBatch)
 	for i := range ms {
 		ms[i] = proj.Mul(ms[i])
 	}
 	b.Run("f32", func(b *testing.B) {
-		out := make([]Mat4, len(ms))
+		out := make([]mat4[f32], len(ms))
 		b.ReportAllocs()
 		for b.Loop() {
 			for i, m := range ms {
@@ -113,9 +105,9 @@ func BenchmarkMat4Inverse(b *testing.B) {
 // BenchmarkMat4InverseAffine measures inverting 4,096 affine transforms
 // (rotation, scale and translation) by their 3×3 cofactors.
 func BenchmarkMat4InverseAffine(b *testing.B) {
-	ms := benchTransforms(benchRand(), benchBatch)
+	ms := benchTransforms[f32](benchRand(), benchBatch)
 	b.Run("f32", func(b *testing.B) {
-		out := make([]Mat4, len(ms))
+		out := make([]mat4[f32], len(ms))
 		b.ReportAllocs()
 		for b.Loop() {
 			for i, m := range ms {
@@ -126,8 +118,8 @@ func BenchmarkMat4InverseAffine(b *testing.B) {
 		benchSink = out
 	})
 	b.Run("f64", func(b *testing.B) {
-		md := benchTransformsD(ms)
-		out := make([]Mat4d, len(md))
+		md := benchTransforms[f64](ms)
+		out := make([]mat4[f64], len(md))
 		b.ReportAllocs()
 		for b.Loop() {
 			for i, m := range md {
@@ -141,15 +133,15 @@ func BenchmarkMat4InverseAffine(b *testing.B) {
 
 // BenchmarkMat4Point measures transforming 4,096 points by one affine
 // transform, as a mesh's vertices are carried to world space.
-func BenchmarkMat4Point(b *testing.B) {
+func BenchmarkMat4Point[F Float](b *testing.B) {
 	r := benchRand()
-	m := benchTransforms(r, 1)[0]
-	ps := make([]Vec3, benchBatch)
+	m := benchTransforms[F](r, 1)[0]
+	ps := make([]vec3[F], benchBatch)
 	for i := range ps {
-		ps[i] = benchVec3(r, -10, 10)
+		ps[i] = benchVec3[F](r, -10, 10)
 	}
 	b.Run("f32", func(b *testing.B) {
-		out := make([]Vec3, len(ps))
+		out := make([]vec3[f32], len(ps))
 		b.ReportAllocs()
 		for b.Loop() {
 			for i, p := range ps {
@@ -160,12 +152,12 @@ func BenchmarkMat4Point(b *testing.B) {
 		benchSink = out
 	})
 	b.Run("f64", func(b *testing.B) {
-		md := m.D()
-		pd := make([]Vec3d, len(ps))
+		md := m.f64_Mat4()
+		pd := make([]vec3[f64], len(ps))
 		for i, p := range ps {
-			pd[i] = p.D()
+			pd[i] = p.f64_Vec3()
 		}
-		out := make([]Vec3d, len(pd))
+		out := make([]vec3[f64], len(pd))
 		b.ReportAllocs()
 		for b.Loop() {
 			for i, p := range pd {
@@ -177,16 +169,14 @@ func BenchmarkMat4Point(b *testing.B) {
 	})
 }
 
-// BenchmarkQuatMul measures composing 4,096 pairs of rotations. Only the
-// float64 Quatd has Mul.
-func BenchmarkQuatMul(b *testing.B) {
+func BenchmarkQuatMul[F Float](b *testing.B) {
 	r := benchRand()
-	qs := make([]Quatd, benchBatch+1)
+	qs := make([]quat[F], benchBatch+1)
 	for i := range qs {
-		qs[i] = benchQuat(r).D()
+		qs[i] = benchQuat[F](r)
 	}
-	b.Run("f64", func(b *testing.B) {
-		out := make([]Quatd, benchBatch)
+	b.Run("quat", func(b *testing.B) {
+		out := make([]quat[F], benchBatch)
 		b.ReportAllocs()
 		for b.Loop() {
 			for i := range out {
@@ -202,16 +192,16 @@ func BenchmarkQuatMul(b *testing.B) {
 // random rotations at random fractions, as an animation track samples.
 func BenchmarkQuatSlerp(b *testing.B) {
 	r := benchRand()
-	qs := make([]Quat, benchBatch+1)
+	qs := make([]quat[f32], benchBatch+1)
 	for i := range qs {
-		qs[i] = benchQuat(r)
+		qs[i] = benchQuat[f32](r)
 	}
 	ts := make([]float32, benchBatch)
 	for i := range ts {
 		ts[i] = benchFloat(r, 0, 1)
 	}
 	b.Run("f32", func(b *testing.B) {
-		out := make([]Quat, benchBatch)
+		out := make([]quat[f64], benchBatch)
 		b.ReportAllocs()
 		for b.Loop() {
 			for i := range out {
@@ -222,11 +212,11 @@ func BenchmarkQuatSlerp(b *testing.B) {
 		benchSink = out
 	})
 	b.Run("f64", func(b *testing.B) {
-		qd := make([]Quatd, len(qs))
+		qd := make([]quat[f64], len(qs))
 		for i, q := range qs {
 			qd[i] = q.D()
 		}
-		out := make([]Quatd, benchBatch)
+		out := make([]quat[f64], benchBatch)
 		b.ReportAllocs()
 		for b.Loop() {
 			for i := range out {
@@ -243,13 +233,13 @@ func BenchmarkQuatSlerp(b *testing.B) {
 // conversion to a matrix being most of the work.
 func BenchmarkQuatToMatrix(b *testing.B) {
 	r := benchRand()
-	ts, ss := make([]Vec3, benchBatch), make([]Vec3, benchBatch)
-	qs := make([]Quat, benchBatch)
+	ts, ss := make([]vec3[f32], benchBatch), make([]vec3[f64], benchBatch)
+	qs := make([]quat[f64], benchBatch)
 	for i := range qs {
 		ts[i], qs[i], ss[i] = benchVec3(r, -100, 100), benchQuat(r), benchVec3(r, .5, 2)
 	}
 	b.Run("f32", func(b *testing.B) {
-		out := make([]Mat4, benchBatch)
+		out := make([]mat4, benchBatch)
 		b.ReportAllocs()
 		for b.Loop() {
 			for i := range out {
@@ -260,7 +250,7 @@ func BenchmarkQuatToMatrix(b *testing.B) {
 		benchSink = out
 	})
 	b.Run("f64", func(b *testing.B) {
-		td, qd, sd := make([]Vec3d, benchBatch), make([]Quatd, benchBatch), make([]Vec3d, benchBatch)
+		td, qd, sd := make([]Vec3d, benchBatch), make([]quat[f64], benchBatch), make([]Vec3d, benchBatch)
 		for i := range qd {
 			td[i], qd[i], sd[i] = ts[i].D(), qs[i].D(), ss[i].D()
 		}
@@ -268,7 +258,7 @@ func BenchmarkQuatToMatrix(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
 			for i := range out {
-				out[i] = TRSd(td[i], qd[i], sd[i])
+				out[i] = TRS(td[i], qd[i], sd[i])
 			}
 		}
 		reportBatch(b, len(out))
@@ -278,9 +268,9 @@ func BenchmarkQuatToMatrix(b *testing.B) {
 
 // benchPerspective is a right-handed perspective projection with WebGPU's
 // [0, 1] depth range, looking down -Z, in column-major order.
-func benchPerspective(fovDegrees, aspect, near, far float32) Mat4 {
+func benchPerspective(fovDegrees, aspect, near, far float32) mat4 {
 	f := float32(1 / math.Tan(float64(fovDegrees)*math.Pi/360))
-	return Mat4{
+	return mat4{
 		f / aspect, 0, 0, 0,
 		0, f, 0, 0,
 		0, 0, far / (near - far), -1,
@@ -301,11 +291,11 @@ func benchBoxes(r *rand.Rand, n int, spread, size float64) []AABB {
 }
 
 // BenchmarkFrustumOutside measures culling 4,096 boxes against a
-// perspective view volume (Mat4.Outside), under a third of them kept. It
+// perspective view volume (mat4.Outside), under a third of them kept. It
 // has no float64 twin.
 func BenchmarkFrustumOutside(b *testing.B) {
 	r := benchRand()
-	m := benchPerspective(60, 16.0/9, .1, 200).Mul(Translation(Vec3{Z: -50}))
+	m := benchPerspective(60, 16.0/9, .1, 200).Mul(Translation(vec3{Z: -50}))
 	bs := benchBoxes(r, benchBatch, 100, 8)
 	b.Run("f32", func(b *testing.B) {
 		out := make([]bool, len(bs))
@@ -384,10 +374,10 @@ func BenchmarkAABBHits(b *testing.B) {
 // triangles for their clamped barycentric weights. It has no float64 twin.
 func BenchmarkTriangleBarycentrics(b *testing.B) {
 	r := benchRand()
-	tris := make([][4]Vec3, benchBatch)
+	tris := make([][4]vec3, benchBatch)
 	for i := range tris {
 		a := benchVec3(r, -10, 10)
-		tris[i] = [4]Vec3{a, a.Add(benchVec3(r, -2, 2)), a.Add(benchVec3(r, -2, 2)), a.Add(benchVec3(r, -2, 2))}
+		tris[i] = [4]vec3{a, a.Add(benchVec3(r, -2, 2)), a.Add(benchVec3(r, -2, 2)), a.Add(benchVec3(r, -2, 2))}
 	}
 	b.Run("f32", func(b *testing.B) {
 		out := make([][3]float32, len(tris))

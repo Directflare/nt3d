@@ -10,13 +10,13 @@ import (
 // The inverse of an affine float64 transform undoes it at Earth scale, where
 // a float32 inverse would lose the translation, and a transform that cannot
 // be undone is refused.
-func TestMat4dInverseAffineUndoesAnEarthScaleTransform(t *testing.T) {
-	m := TRSd(Vec3d{1364789.133621286, -4619824.799433342, 4166319.166594518}, QuatdAxisAngle(Vec3d{1, 2, 3}.Normalize(), 0.7), Vec3d{2, 3, 0.5})
+func TestMat4dInverseAffineUndoesAnEarthScaleTransform[F f64](t *testing.T) {
+	m := TRS(vec3[F]{1364789.133621286, -4619824.799433342, 4166319.166594518}, QuatAxisAngle(vec3[F]{1, 2, 3}.Normalize(), 0.7), vec3[F]{2, 3, 0.5})
 	inv, ok := m.InverseAffine()
 	if !ok {
 		t.Fatal("an invertible transform was refused")
 	}
-	p := Vec3d{12.25, -7.5, 3.125}
+	p := vec3[F]{12.25, -7.5, 3.125}
 	if d := inv.Point(m.Point(p)).Dist(p); d > 1e-9 {
 		t.Fatalf("the inverse missed by %g", d)
 	}
@@ -26,7 +26,7 @@ func TestMat4dInverseAffineUndoesAnEarthScaleTransform(t *testing.T) {
 	projective[3] = 1
 	nan := m
 	nan[12] = math.NaN()
-	for name, bad := range map[string]Mat4d{"singular": flat, "projective": projective, "not finite": nan} {
+	for name, bad := range map[string]mat4[F]{"singular": flat, "projective": projective, "not finite": nan} {
 		if _, ok := bad.InverseAffine(); ok {
 			t.Errorf("a %s transform was inverted", name)
 		}
@@ -37,24 +37,24 @@ func TestMat4dInverseAffineUndoesAnEarthScaleTransform(t *testing.T) {
 // gap to a face outside, and the gap to a corner past one. A flat box, with
 // a half axis of zero, still measures.
 func TestOBBdDistanceIsToTheNearestPointOfTheBox(t *testing.T) {
-	turn := TRSd(Vec3d{100, 0, 0}, QuatdAxisAngle(Vec3d{0, 0, 1}, math.Pi/2), Vec3d{1, 1, 1})
-	b := OBBd{Axes: [3]Vec3d{{X: 2}, {Y: 1}, {Z: .5}}}.Transformed(turn)
+	turn := TRS[f64](vec3[f64]{100, 0, 0}, QuatAxisAngle(vec3[f64]{0.0, 0.0, 1.0}, math.Pi/2), vec3[f64]{1, 1, 1})
+	b := OBBd{Axes: [3]vec3[f64]{{X: 2}, {Y: 1}, {Z: .5}}}.Transformed(turn)
 	// After the quarter turn about Z the box reaches 1 along X and 2 along Y.
 	for _, c := range []struct {
 		name string
-		p    Vec3d
+		p    vec3[f64]
 		want float64
 	}{
-		{"inside", Vec3d{100.5, 1.5, .25}, 0},
-		{"past a face", Vec3d{104, 0, 0}, 3},
-		{"past a corner", Vec3d{104, 6, .5}, 5},
+		{"inside", vec3[f64]{100.5, 1.5, .25}, 0},
+		{"past a face", vec3[f64]{104, 0, 0}, 3},
+		{"past a corner", vec3[f64]{104, 6, .5}, 5},
 	} {
 		if got := b.Distance(c.p); math.Abs(got-c.want) > 1e-12 {
 			t.Errorf("%s: distance %g, want %g", c.name, got, c.want)
 		}
 	}
-	flat := OBBd{Axes: [3]Vec3d{{X: 1}, {Y: 1}, {}}}
-	if got := flat.Distance(Vec3d{0, 0, 3}); got != 3 {
+	flat := OBBd{Axes: [3]vec3[f64]{{X: 1}, {Y: 1}, {}}}
+	if got := flat.Distance(vec3[f64]{0, 0, 3}); got != 3 {
 		t.Errorf("flat box: distance %g, want 3", got)
 	}
 	if got, want := b.Radius(), math.Sqrt(4+1+.25); math.Abs(got-want) > 1e-12 {
@@ -66,19 +66,19 @@ func TestOBBdDistanceIsToTheNearestPointOfTheBox(t *testing.T) {
 // that are no longer perpendicular. Its distance is still to its nearest
 // point: zero for a point inside, and for one outside the least over the
 // whole box, never more.
-func TestOBBdDistanceHoldsForASkewedBox(t *testing.T) {
+func TestOBBdDistanceHoldsForASkewedBox[F Float](t *testing.T) {
 	// A square turned an eighth and stretched four times along X: a long
 	// diamond with corners at (±283, 0) and (0, ±71).
-	skew := TRSd(Vec3d{}, Quatd{W: 1}, Vec3d{4, 1, 1}).Mul(TRSd(Vec3d{}, QuatdAxisAngle(Vec3d{0, 0, 1}, math.Pi/4), Vec3d{1, 1, 1}))
-	b := OBBd{Center: Vec3d{0, 0, 5}, Axes: [3]Vec3d{{X: 50}, {Y: 50}, {Z: 5}}}.Transformed(skew)
-	if got := b.Distance(Vec3d{200, 10, 5}); got != 0 {
+	skew := TRS(vec3[F]{}, quat[F]{W: 1}, vec3[F]{4, 1, 1}).Mul(TRSd(vec3[F]{}, QuatAxisAngle(vec3[F]{0, 0, 1}, math.Pi/4), vec3[F]{1, 1, 1}))
+	b := OBBd{Center: vec3[F]{0, 0, 5}, Axes: [3]vec3[F]{{X: 50}, {Y: 50}, {Z: 5}}}.Transformed(skew)
+	if got := b.Distance(vec3[F]{200, 10, 5}); got != 0 {
 		t.Errorf("a point inside the skewed box is %g from it, want 0", got)
 	}
-	if got := b.Nearest(Vec3d{200, 10, 5}); got != (Vec3d{200, 10, 5}) {
+	if got := b.Nearest(vec3[F]{200, 10, 5}); got != (vec3[F]{200, 10, 5}) {
 		t.Errorf("the nearest point to one inside is %v, want the point", got)
 	}
 	// Outside: against the least distance to a fine sampling of the box.
-	for _, p := range []Vec3d{{300, 0, 5}, {200, 60, 5}, {0, 100, 40}, {-150, -80, -20}, {10, 0, 30}, {290, 3, 12}} {
+	for _, p := range []vec3[F]{{300, 0, 5}, {200, 60, 5}, {0, 100, 40}, {-150, -80, -20}, {10, 0, 30}, {290, 3, 12}} {
 		least := math.Inf(1)
 		const n = 80
 		for i := 0; i <= n; i++ {
@@ -100,10 +100,10 @@ func TestOBBdDistanceHoldsForASkewedBox(t *testing.T) {
 // A skewed box with a long, thin face still measures a point just off that
 // face to well under the gap: the foot of the point is found along the
 // face's normal, not by solving for it in the face's nearly parallel edges.
-func TestOBBdDistanceHoldsOffALongThinFace(t *testing.T) {
-	b := OBBd{Center: Vec3d{0, 0, -1}, Axes: [3]Vec3d{{1000, .01, 0}, {1000, -.01, 0}, {0, 0, 1}}}
+func TestOBBdDistanceHoldsOffALongThinFace[F Float](t *testing.T) {
+	b := OBBd{Center: vec3[F]{0, 0, -1}, Axes: [3]vec3[F]{{1000, .01, 0}, {1000, -.01, 0}, {0, 0, 1}}}
 	// One micrometer above the top face, over its middle and toward an end.
-	for _, p := range []Vec3d{{0, 0, 1e-6}, {700, .002, 1e-6}, {-1500, 0, 1e-6}} {
+	for _, p := range []vec3[F]{{0, 0, 1e-6}, {700, .002, 1e-6}, {-1500, 0, 1e-6}} {
 		if got := b.Distance(p); math.Abs(got-1e-6) > 1e-12 {
 			t.Errorf("point %v: distance %g, want 1e-06", p, got)
 		}

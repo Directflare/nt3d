@@ -7,8 +7,9 @@ package nt3d
 import (
 	"fmt"
 	"image/color"
-	nt3dmath "nimbleterminal.dev/nt3d/math"
 	"testing"
+
+	nt3dmath "nimbleterminal.dev/nt3d/math"
 )
 
 func TestGPUSkinMatchesCPU(t *testing.T) {
@@ -37,7 +38,7 @@ func testGPUSkinMatchesCPU(t *testing.T, texture, normal, point bool) {
 		if normal {
 			m.Normal.Map = testNormalMap(t, color.NRGBA{218, 128, 218, 255})
 			m.Normal.Strength = 1
-			n.deformation.base.Tangents = []Tangent{{Direction: nt3dmath.Vec3{X: 1}, W: 1}, {Direction: nt3dmath.Vec3{X: 1}, W: 1}, {Direction: nt3dmath.Vec3{X: 1}, W: 1}}
+			n.deformation.base.Tangents = []Tangent{{Direction: nt3dmath.Vec3[F32]{X: 1}, W: 1}, {Direction: nt3dmath.Vec3{X: 1}, W: 1}, {Direction: nt3dmath.Vec3{X: 1}, W: 1}}
 		}
 		n.deformation.base.Material = m
 		n.geometry.Material = m
